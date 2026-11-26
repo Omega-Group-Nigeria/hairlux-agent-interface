@@ -72,6 +72,7 @@ var UI = (function () {
     { href: 'results.html', label: 'Results' },
     { href: 'wallet.html', label: 'Wallet' },
     { href: 'refer.html', label: 'My code' },
+    { href: 'announcements.html', label: 'News' },
     { href: 'profile.html', label: 'Profile' },
   ];
 
@@ -236,7 +237,39 @@ var UI = (function () {
       (opts.cta && !unlocked ? '<a class="btn btn-gold btn-sm mt-2" href="refer.html">Share your code</a>' : '') + '</div>';
   }
 
+  var RICH_TAGS = { P: 1, BR: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, H1: 1, H2: 1, H3: 1, OL: 1, UL: 1, LI: 1, A: 1 };
+
+  /**
+   * Rich text from Hairlux (announcements, terms). The API already cleans it;
+   * this keeps only the same few tags again, and safe links. Plain text from
+   * before (no tags) keeps its line breaks.
+   */
+  function richText(html) {
+    html = String(html == null ? '' : html);
+    if (!/<\/?[a-z][\s\S]*>/i.test(html)) return '<p>' + esc(html).replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>') + '</p>';
+    var doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
+    (function clean(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (c) {
+        if (c.nodeType === 3) return;
+        if (c.nodeType !== 1 || !RICH_TAGS[c.nodeName]) {
+          if (c.nodeType === 1 && !/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED)$/.test(c.nodeName)) { clean(c); while (c.firstChild) node.insertBefore(c.firstChild, c); }
+          node.removeChild(c);
+          return;
+        }
+        Array.prototype.slice.call(c.attributes).forEach(function (a) { if (!(c.nodeName === 'A' && a.name === 'href')) c.removeAttribute(a.name); });
+        if (c.nodeName === 'A') {
+          if (!/^(https?:|mailto:)/i.test(c.getAttribute('href') || '')) c.removeAttribute('href');
+          c.setAttribute('target', '_blank');
+          c.setAttribute('rel', 'noopener noreferrer');
+        }
+        clean(c);
+      });
+    })(doc.body.firstChild);
+    return doc.body.firstChild.innerHTML;
+  }
+
   return {
+    richText: richText,
     bonusCard: bonusCard,
     passwordToggles: passwordToggles,
     $: $, $all: $all, esc: esc, ngn: ngn, num: num, date: date, dateTime: dateTime, day: day, today: today, toast: toast, busy: busy,

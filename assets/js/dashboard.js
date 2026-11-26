@@ -62,7 +62,13 @@
         return '<tr><td>' + esc(UI.day(r.day)) + '</td><td class="num">' + r.registrations + '</td><td class="num">' + r.paidBookings + '</td><td>' + UI.badge(DAY, r.status) + '</td><td class="num">' + (r.earning ? ngn(r.earning) : '-') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="muted mb-0">Your days show here once they close (just after midnight).</p>';
 
-    box.innerHTML = hero + todayCard + '<div class="grid-2 gap">' + monthCard + weekCard + '</div><div class="card"><div class="card-head"><h2>Recent days</h2></div>' + days + '</div>';
+    var news = '';
+    try {
+      var ann = await AgentApi.request('/agent/announcements?limit=1');
+      var a = ann.data[0];
+      if (a) news = '<div class="card news-banner"><div><div class="small muted">Latest from Hairlux · ' + esc(UI.dateTime(a.publishedAt)) + '</div><strong>' + esc(a.title) + '</strong></div><a class="btn btn-outline btn-sm" href="announcements.html">Read</a></div>';
+    } catch (e) { /* no banner */ }
+    box.innerHTML = news + hero + todayCard + '<div class="grid-2 gap">' + monthCard + weekCard + '</div><div class="card"><div class="card-head"><h2>Recent days</h2></div>' + days + '</div>';
 
     $('#activity').addEventListener('submit', function (e) {
       e.preventDefault();

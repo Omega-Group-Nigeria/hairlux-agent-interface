@@ -61,7 +61,7 @@
       '<div class="row end"><button class="btn btn-gold btn-sm" id="b-save" data-busy="Checking" disabled>' + (m.bank ? 'Change bank account' : 'Save bank account') + '</button></div></form></div>' +
 
       '<div class="card"><div class="card-head"><h2>Agent terms</h2>' + (m.termsAcceptedAt ? '<span class="small muted">Accepted ' + UI.date(m.termsAcceptedAt) + ' (version ' + esc(m.termsVersion) + ')</span>' : '') + '</div>' +
-      '<details><summary class="small" style="cursor:pointer">Read the terms</summary><div class="terms mt-3" id="terms-text">Loading...</div></details></div>';
+      '<details><summary class="small" style="cursor:pointer">Read the terms</summary><div class="terms rich mt-3" id="terms-text">Loading...</div></details></div>';
 
     $('#photo').addEventListener('change', uploadPhoto);
     UI.$all('[data-cancel-change]').forEach(function (b) {
@@ -87,7 +87,7 @@
     $('#p-form').addEventListener('submit', saveDetails);
     wireBank();
     $('details').addEventListener('toggle', function () {
-      AgentApi.request('/agent/terms').then(function (t) { $('#terms-text').textContent = t.termsText || 'Hairlux has not added the terms yet.'; }).catch(function (e) { $('#terms-text').textContent = e.message; });
+      AgentApi.request('/agent/terms').then(function (t) { if (t.termsText) $('#terms-text').innerHTML = UI.richText(t.termsText); else $('#terms-text').textContent = 'Hairlux has not added the terms yet.'; }).catch(function (e) { $('#terms-text').textContent = e.message; });
     }, { once: true });
   }
 
