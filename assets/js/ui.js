@@ -72,6 +72,7 @@ var UI = (function () {
     { href: 'results.html', label: 'Results' },
     { href: 'wallet.html', label: 'Wallet' },
     { href: 'refer.html', label: 'My code' },
+    { href: 'training.html', label: 'Training' },
     { href: 'announcements.html', label: 'News' },
     { href: 'profile.html', label: 'Profile' },
   ];
