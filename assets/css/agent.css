@@ -327,6 +327,21 @@ textarea.input { min-height: 110px; resize: vertical; }
 .earn-hero .muted { color: #c9c1ad; }
 .earn-hero .pill { background: rgba(212, 175, 55, .16); color: var(--gold); border-radius: 999px; padding: 4px 12px; font-size: 12.5px; font-weight: 600; display: inline-block; }
 @media (max-width: 720px) { .earn-hero { grid-template-columns: 1fr; } }
+/* Today's bonus */
+.bonus-card { border-width: 2px; }
+.bonus-card.locked { border-color: #e6d9b5; background: linear-gradient(180deg, #fffaf0 0%, #fff 60%); }
+.bonus-card.unlocked { border-color: #bfe3c7; background: linear-gradient(180deg, #f1faf3 0%, #fff 60%); }
+.bonus-card.waiting { border-color: #f1d9a8; }
+.bonus-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.bonus-head .eyebrow { font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-deep); }
+.bonus-amount { font-family: var(--display); font-size: 34px; font-weight: 800; line-height: 1.1; }
+.bonus-card.none .bonus-amount { font-size: 22px; }
+.bonus-state { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.bonus-state.locked { background: #f4ead0; color: #7a6216; }
+.bonus-state.ok { background: #dff3e4; color: #1d7a3a; }
+.bonus-state.warn { background: #fdf0d8; color: #8a5a00; }
+.target-not-met { text-align: center; }
+.target-not-met h3 { font-size: 22px; margin: 6px 0; }
 .tips { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .tips li { background: var(--gold-soft); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
 .levels { display: flex; gap: 8px; flex-wrap: wrap; }

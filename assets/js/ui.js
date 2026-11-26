@@ -206,7 +206,38 @@ var UI = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { passwordToggles(); });
   else passwordToggles();
 
+  var LOCK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  var UNLOCK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>';
+
+  /** Today's bonus: amount, Locked / Unlocked, the two targets and what is left (from /agent/wallet or /agent/dashboard). */
+  function bonusCard(b, opts) {
+    opts = opts || {};
+    if (!b) return '';
+    if (b.status === 'NONE') {
+      return '<div class="card bonus-card none"><div class="bonus-head"><div><div class="eyebrow">Today\'s bonus</div><div class="bonus-amount">No bonus today</div></div></div>' +
+        '<p class="muted mb-0">' + esc(b.reason || 'There is no daily bonus at the moment.') + '</p></div>';
+    }
+    var unlocked = b.status === 'UNLOCKED';
+    var waiting = b.status === 'AWAITING_APPROVAL';
+    var state = unlocked ? '<span class="bonus-state ok">' + UNLOCK + ' Unlocked</span>'
+      : waiting ? '<span class="bonus-state warn">Waiting for approval</span>'
+      : '<span class="bonus-state locked">' + LOCK + ' Locked</span>';
+    var bars = bar('Verified sign-ups', b.done.registrations, b.target.registrations) + bar('First paid bookings', b.done.paidBookings, b.target.paidBookings);
+    var left = [
+      b.toGo.registrations ? b.toGo.registrations + ' more sign-up' + (b.toGo.registrations === 1 ? '' : 's') : '',
+      b.toGo.paidBookings ? b.toGo.paidBookings + ' more paid booking' + (b.toGo.paidBookings === 1 ? '' : 's') : '',
+    ].filter(Boolean).join(' and ');
+    var msg = unlocked ? 'You met today\'s target. The bonus is in your wallet and you can withdraw it now.'
+      : waiting ? 'You met today\'s target. The bonus goes into your wallet once management approves it.'
+      : 'Unlock it today with ' + left + '. It expires at midnight if the target is not met, and a new bonus starts tomorrow.';
+    return '<div class="card bonus-card ' + (unlocked ? 'unlocked' : waiting ? 'waiting' : 'locked') + '">' +
+      '<div class="bonus-head"><div><div class="eyebrow">Today\'s bonus</div><div class="bonus-amount">' + ngn(b.amount) + '</div></div>' + state + '</div>' +
+      '<p class="mb-3">' + esc(msg) + '</p>' + bars +
+      (opts.cta && !unlocked ? '<a class="btn btn-gold btn-sm mt-2" href="refer.html">Share your code</a>' : '') + '</div>';
+  }
+
   return {
+    bonusCard: bonusCard,
     passwordToggles: passwordToggles,
     $: $, $all: $all, esc: esc, ngn: ngn, num: num, date: date, dateTime: dateTime, day: day, today: today, toast: toast, busy: busy,
     badge: badge, bar: bar, AGENT_STATUS: AGENT_STATUS, shell: shell, me: me, forgetMe: forgetMe, params: params, safeNext: safeNext,

@@ -8,8 +8,8 @@
   if (!UI.shell()) return;
   var $ = UI.$, esc = UI.esc, ngn = UI.ngn;
   var WD = {
-    PENDING: { label: 'Waiting for approval', cls: 'warn' },
-    APPROVED: { label: 'Approved, being paid', cls: 'gold' },
+    PENDING: { label: 'Requested', cls: 'warn' },
+    APPROVED: { label: 'Approved', cls: 'gold' },
     PROCESSING: { label: 'Being paid', cls: 'gold' },
     PAID: { label: 'Paid', cls: 'ok' },
     FAILED: { label: 'Failed, money returned', cls: 'bad' },
@@ -17,7 +17,7 @@
     CANCELLED: { label: 'Cancelled', cls: '' },
   };
   var ENTRY = {
-    DAILY_EARNING: 'Daily earning', MONTHLY_BONUS: 'Monthly bonus', INCENTIVE: 'Incentive', WITHDRAWAL: 'Withdrawal',
+    DAILY_EARNING: 'Daily bonus', MONTHLY_BONUS: 'Monthly bonus', INCENTIVE: 'Incentive', WITHDRAWAL: 'Withdrawal',
     WITHDRAWAL_REVERSAL: 'Withdrawal returned', ADJUSTMENT: 'Adjustment',
   };
   var me = null;
@@ -30,9 +30,12 @@
     balance = await AgentApi.request('/agent/wallet');
     var b = balance;
     var canWithdraw = me.status === 'ACTIVE' && !me.needsTerms;
-    $('#summary').innerHTML = '<div class="card earn-hero"><div><div class="muted small">Available to withdraw</div><div class="big">' + ngn(b.available) + '</div>' +
-      '<p class="muted mb-0">' + ngn(b.pending) + ' pending: earnings can be withdrawn 24 hours after the day ends.' + (b.inWithdrawal ? ' ' + ngn(b.inWithdrawal) + ' is in a withdrawal now.' : '') + '</p></div>' +
-      '<div>' + (canWithdraw ? '<button class="btn btn-gold" id="btn-withdraw"' + (b.available > 0 ? '' : ' disabled') + '>Withdraw</button>' : '') + '</div></div>' +
+    var delay = b.payout ? b.payout.delayHours : 24;
+    $('#summary').innerHTML = UI.bonusCard(b.todayBonus, { cta: true }) +
+      '<div class="card earn-hero"><div><div class="muted small">Available to withdraw</div><div class="big">' + ngn(b.available) + '</div>' +
+      '<p class="muted mb-0">' + (delay ? 'Withdrawals are paid ' + delay + ' hours after you request them' + (b.payout && !b.payout.automatic ? ', once Hairlux approves them' : '') + '.' : 'Withdrawals are paid once approved.') +
+      (b.pending ? ' ' + ngn(b.pending) + ' is on hold.' : '') + (b.inWithdrawal ? ' ' + ngn(b.inWithdrawal) + ' is in a withdrawal now.' : '') + '</p></div>' +
+      '<div>' + (canWithdraw ? '<button class="btn btn-gold" id="btn-withdraw">Withdraw</button>' : '') + '</div></div>' +
       '<div class="card"><div class="stats">' +
       '<div class="stat"><div class="n">' + ngn(b.dailyEarnings) + '</div><div class="l">Daily earnings (all time)</div></div>' +
       '<div class="stat"><div class="n">' + ngn(b.monthlyBonuses) + '</div><div class="l">Monthly bonuses</div></div>' +
@@ -51,7 +54,7 @@
         return '<tr><td>' + UI.dateTime(w.createdAt) + '<div class="small muted mono">' + esc(w.reference) + '</div></td>' +
           '<td class="num">' + ngn(w.amount) + (w.fee ? '<div class="small muted">' + ngn(w.fee) + ' charge</div>' : '') + '</td>' +
           '<td class="num">' + ngn(w.netAmount) + '<div class="small muted">' + esc(w.bankName || '') + ' ' + esc(w.accountNumber) + '</div></td>' +
-          '<td>' + UI.badge(WD, w.status) + (w.rejectedReason ? '<div class="small muted">' + esc(w.rejectedReason) + '</div>' : '') + (w.failureReason ? '<div class="small muted">' + esc(w.failureReason) + '</div>' : '') + '</td>' +
+          '<td>' + UI.badge(WD, w.status) + ((w.status === 'PENDING' || w.status === 'APPROVED') && w.payableAt ? '<div class="small muted">Paid from ' + UI.dateTime(w.payableAt) + '</div>' : '') + (w.rejectedReason ? '<div class="small muted">' + esc(w.rejectedReason) + '</div>' : '') + (w.failureReason ? '<div class="small muted">' + esc(w.failureReason) + '</div>' : '') + '</td>' +
           '<td class="num">' + (w.status === 'PENDING' ? '<button class="btn btn-outline btn-sm" data-cancel="' + esc(w.id) + '">Cancel</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="muted mb-0">No withdrawals yet.</p>';
   }
@@ -68,7 +71,29 @@
     $('#btn-more').classList.toggle('hidden', r.meta.page >= r.meta.totalPages);
   }
 
+  /** Nothing to withdraw: say why (today's bonus still locked, or waiting for approval). */
+  function targetNotMet() {
+    var t = balance.todayBonus || {};
+    var locked = t.status === 'LOCKED';
+    var left = locked ? [
+      t.toGo.registrations ? t.toGo.registrations + ' more verified sign-up' + (t.toGo.registrations === 1 ? '' : 's') : '',
+      t.toGo.paidBookings ? t.toGo.paidBookings + ' more first paid booking' + (t.toGo.paidBookings === 1 ? '' : 's') : '',
+    ].filter(Boolean).join(' and ') : '';
+    UI.dialog(locked ? 'Target Not Met' : 'Nothing to withdraw yet',
+      '<div class="target-not-met">' +
+      (locked
+        ? '<p>Today\'s <strong>' + ngn(t.amount) + '</strong> bonus is still locked. It unlocks when you reach <strong>' + t.target.registrations + ' verified sign-ups and ' + t.target.paidBookings + ' first paid bookings</strong> today.</p>' +
+          '<p>You need <strong>' + esc(left) + '</strong>. Once you reach the target, the bonus is unlocked straight away and you can withdraw it here.</p>' +
+          '<p class="small muted">A bonus that is not unlocked by midnight expires, and a new one starts tomorrow.</p>' +
+          '<a class="btn btn-gold mt-2" href="refer.html">Share your code</a>'
+        : t.status === 'AWAITING_APPROVAL'
+          ? '<p>You met today\'s target. Your bonus is waiting for management approval, and you can withdraw it once it is approved.</p>'
+          : '<p>Your wallet is empty right now. Unlocked bonuses, monthly bonuses and incentives appear here when they are ready to withdraw.</p>') +
+      '</div>');
+  }
+
   function withdraw() {
+    if (!(balance.available > 0)) { targetNotMet(); return; }
     if (!me.bank) { location.href = 'profile.html#bank'; return; }
     var b = me.bank;
     var d = UI.dialog('Withdraw to your bank',
@@ -93,7 +118,7 @@
         try {
           var w = await AgentApi.request('/agent/withdrawals', { method: 'POST', json: { amount: amount, confirmAccountLast4: last4 } });
           d.close();
-          UI.toast(w.status === 'PENDING' ? 'Withdrawal requested. Hairlux will approve it shortly.' : 'Withdrawal on its way.', 'ok');
+          UI.toast(w.payableAt ? 'Withdrawal requested. It will be paid from ' + UI.dateTime(w.payableAt) + '.' : 'Withdrawal requested.', 'ok');
           refresh();
         } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
       });

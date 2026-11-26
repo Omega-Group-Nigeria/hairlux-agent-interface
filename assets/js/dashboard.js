@@ -10,9 +10,9 @@
   var box = $('#content');
   var DAY = {
     OPEN: { label: 'Today', cls: '' },
-    NOT_QUALIFIED: { label: 'Target not met', cls: '' },
+    NOT_QUALIFIED: { label: 'Target not met (expired)', cls: '' },
     AWAITING_APPROVAL: { label: 'Waiting for approval', cls: 'warn' },
-    APPROVED: { label: 'Earned', cls: 'ok' },
+    APPROVED: { label: 'Unlocked', cls: 'ok' },
     REJECTED: { label: 'Not approved', cls: 'bad' },
   };
 
@@ -22,15 +22,10 @@
     var d = await AgentApi.request('/agent/dashboard');
     var t = d.today, c = t.counts, tg = d.targets, mo = d.month, w = d.wallet;
 
-    var hero = '<div class="card earn-hero"><div>' +
-      '<div class="muted small">Today, ' + esc(UI.day(t.day)) + '</div>' +
-      (t.qualified && t.expectedEarning > 0
-        ? '<div class="big">' + ngn(t.expectedEarning) + ' earned</div><p class="muted mb-0">You met today\'s target. It goes into your wallet when the day closes, and you can withdraw it 24 hours later.</p>'
-        : '<div class="big">Earn ' + ngn(d.dailyEarningAmount) + ' today</div><p class="muted mb-0">Bring in ' + tg.qualifyRegistrations + ' verified sign-ups and ' + tg.qualifyPaidBookings + ' paid bookings today.</p>') +
-      (d.alerts.length ? '<div class="mt-3"><span class="pill">' + esc(d.alerts[0]) + '</span></div>' : '') +
-      '</div><div><div class="muted small">Wallet</div><div class="big">' + ngn(w.available) + '</div>' +
-      '<div class="muted small">' + ngn(w.pending) + ' pending</div>' +
-      '<a class="btn btn-gold btn-sm mt-3" href="wallet.html">Withdraw</a></div></div>';
+    var hero = '<div class="grid-2 gap">' + UI.bonusCard(d.todayBonus, { cta: true }) +
+      '<div class="card earn-hero"><div><div class="muted small">Wallet: available to withdraw</div><div class="big">' + ngn(w.available) + '</div>' +
+      '<div class="muted small">' + (w.pending ? ngn(w.pending) + ' on hold' : 'Withdrawals are paid 24 hours after you request them.') + '</div>' +
+      '<a class="btn btn-gold btn-sm mt-3" href="wallet.html">Withdraw</a></div></div></div>';
 
     var todayCard = '<div class="card"><div class="card-head"><h2>Today\'s targets</h2><a class="small" href="refer.html">Share your code</a></div>' +
       '<div class="grid-2">' +
