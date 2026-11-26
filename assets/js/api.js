@@ -49,7 +49,8 @@ var AgentApi = (function () {
 
   /**
    * request('/agent/me') or request('/agent/me', { method: 'PATCH', json: {...} })
-   * or { method: 'POST', form: FormData }. Returns the response's data.
+   * or { method: 'POST', form: FormData }. Returns the response's data
+   * ({ blob: true }: the file itself, e.g. the ID card PDF).
    */
   async function request(path, opts, retried) {
     opts = opts || {};
@@ -72,6 +73,7 @@ var AgentApi = (function () {
       location.href = 'log-in.html?next=' + encodeURIComponent(here + location.search);
       throw new Error('Please sign in again.');
     }
+    if (opts.blob && res.ok) return res.blob();
     var raw = await res.json().catch(function () { return {}; });
     if (!res.ok) {
       var err = new Error(message(raw, res.status));
