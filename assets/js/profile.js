@@ -43,6 +43,13 @@
       '<div class="field"><label for="p-ec-phone">Their phone</label><input class="input" id="p-ec-phone" type="tel" value="' + esc(m.emergencyContactPhone || '') + '"></div></div>' +
       '<div class="row end"><button class="btn btn-dark btn-sm" id="p-save" data-busy="Saving">Save details</button></div></form></div>' +
 
+      (m.status === 'ACTIVE' && m.referralCode
+        ? '<div class="card" id="app-link-card"><div class="card-head"><div><h2>Your app download link</h2><p class="small muted mb-0">Share this so customers download the Hairlux app with your code already attached. ' +
+          'Android phones go straight to Google Play and the app fills in your code. iPhones see your code to copy, then go to the App Store.</p></div></div>' +
+          '<div class="field"><label for="app-link">App download link</label><input class="input" id="app-link" readonly value="' + esc(UI.appLink(m.referralLink, m.referralCode)) + '"></div>' +
+          '<div class="row"><button class="btn btn-gold btn-sm" type="button" id="app-link-share">Share</button><button class="btn btn-outline btn-sm" type="button" id="app-link-copy">Copy link</button></div></div>'
+        : '') +
+
       '<div class="card section" id="bank"><div class="card-head"><div><h2>Bank account</h2><p class="small muted mb-0">Your withdrawals are paid here. The account should be in your name.' +
       (approved && m.bank ? ' A new account is checked by Hairlux before withdrawals go to it.' : '') + '</p></div></div>' +
       waitingBox(wBank, wBank && wBank.bank ? esc(wBank.bank.bankName || '') + ' ' + esc(wBank.bank.accountNumber) + ' (' + esc(wBank.bank.accountName) + ')' + (wBank.bank.nameMatches ? '' : '<div class="small">The name is different from yours, so Hairlux will check it.</div>') : '', 'Withdrawals keep going to your current account until then.') +
@@ -68,6 +75,15 @@
         } catch (ex) { b.disabled = false; UI.toast(ex.message, 'bad'); }
       });
     });
+    if ($('#app-link')) {
+      var app = UI.appLink(m.referralLink, m.referralCode);
+      $('#app-link-copy').addEventListener('click', function () { UI.copy(app); });
+      $('#app-link-share').addEventListener('click', async function () {
+        var text = 'Download the Hairlux app and book your hair and beauty services. My code ' + m.referralCode + ' is filled in for you: ' + app;
+        if (navigator.share) { try { await navigator.share({ title: 'Hairlux app', text: text, url: app }); } catch (e) { /* closed */ } }
+        else UI.copy(text);
+      });
+    }
     $('#p-form').addEventListener('submit', saveDetails);
     wireBank();
     $('details').addEventListener('toggle', function () {
