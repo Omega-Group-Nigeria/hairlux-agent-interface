@@ -158,6 +158,17 @@ var UI = (function () {
     return d;
   }
 
+  /**
+   * App download link with the agent's code: the website's mobile-apps page
+   * sends Android phones to Google Play with the code in the install referrer
+   * (the app fills it in), and shows iPhones the code to copy before the App
+   * Store. Same website as the sign-up link the API gives us.
+   */
+  function appLink(referralLink, code) {
+    var base = String(referralLink || 'https://www.hairlux.com.ng/').split(/[?#]/)[0].replace(/\/[^\/]*$/, '');
+    return base + '/mobile-apps.html?download&referral=' + encodeURIComponent(code) + '&utm_source=hairlux_agent&utm_medium=agent_referral';
+  }
+
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); toast('Copied.', 'ok'); }
     catch (e) { window.prompt('Copy this:', text); }
@@ -199,7 +210,7 @@ var UI = (function () {
     passwordToggles: passwordToggles,
     $: $, $all: $all, esc: esc, ngn: ngn, num: num, date: date, dateTime: dateTime, day: day, today: today, toast: toast, busy: busy,
     badge: badge, bar: bar, AGENT_STATUS: AGENT_STATUS, shell: shell, me: me, forgetMe: forgetMe, params: params, safeNext: safeNext,
-    dialog: dialog, copy: copy,
+    dialog: dialog, copy: copy, appLink: appLink,
   };
 })();
 
