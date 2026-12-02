@@ -10,9 +10,9 @@
   var box = $('#content');
   var DAY = {
     OPEN: { label: 'Today', cls: '' },
-    NOT_QUALIFIED: { label: 'Target not met', cls: '' },
+    NOT_QUALIFIED: { label: 'Target not met (expired)', cls: '' },
     AWAITING_APPROVAL: { label: 'Waiting for approval', cls: 'warn' },
-    APPROVED: { label: 'Earned', cls: 'ok' },
+    APPROVED: { label: 'Unlocked', cls: 'ok' },
     REJECTED: { label: 'Not approved', cls: 'bad' },
   };
 
@@ -22,20 +22,35 @@
     var d = await AgentApi.request('/agent/dashboard');
     var t = d.today, c = t.counts, tg = d.targets, mo = d.month, w = d.wallet;
 
-    var hero = '<div class="card earn-hero"><div>' +
-      '<div class="muted small">Today, ' + esc(UI.day(t.day)) + '</div>' +
-      (t.qualified && t.expectedEarning > 0
-        ? '<div class="big">' + ngn(t.expectedEarning) + ' earned</div><p class="muted mb-0">You met today\'s target. It goes into your wallet when the day closes, and you can withdraw it 24 hours later.</p>'
-        : '<div class="big">Earn ' + ngn(d.dailyEarningAmount) + ' today</div><p class="muted mb-0">Bring in ' + tg.qualifyRegistrations + ' verified sign-ups and ' + tg.qualifyPaidBookings + ' paid bookings today.</p>') +
-      (d.alerts.length ? '<div class="mt-3"><span class="pill">' + esc(d.alerts[0]) + '</span></div>' : '') +
-      '</div><div><div class="muted small">Wallet</div><div class="big">' + ngn(w.available) + '</div>' +
-      '<div class="muted small">' + ngn(w.pending) + ' pending</div>' +
-      '<a class="btn btn-gold btn-sm mt-3" href="wallet.html">Withdraw</a></div></div>';
+    var hero = '<div class="grid-2 gap">' + UI.bonusCard(d.todayBonus, { cta: true }) +
+      '<div class="card earn-hero"><div><div class="muted small">Wallet: available to withdraw</div><div class="big">' + ngn(w.available) + '</div>' +
+      '<div class="muted small">' + (w.pending ? ngn(w.pending) + ' on hold' : 'Withdrawals are paid 24 hours after you request them.') + '</div>' +
+      '<a class="btn btn-gold btn-sm mt-3" href="wallet.html">Withdraw</a></div></div></div>';
 
-    var todayCard = '<div class="card"><div class="card-head"><h2>Today\'s targets</h2><a class="small" href="refer.html">Share your code</a></div>' +
+    // Getting started: shown until the photo, bank account and training are done.
+    var training = null;
+    try { training = await AgentApi.request('/agent/training'); } catch (e) { training = null; }
+    var steps = [
+      [!!m.photoUrl, 'Add your photo (it goes on your ID card)', 'profile.html'],
+      [!!m.bank, 'Add your bank account, so you can withdraw', 'profile.html#bank'],
+      [!training || !training.total || training.completed >= training.total, training && training.total ? 'Finish the training (' + training.completed + ' of ' + training.total + ' done)' : 'Watch the training videos', 'training.html'],
+    ];
+    var start = steps.every(function (s) { return s[0]; }) ? '' :
+      '<div class="card"><div class="card-head"><h2>Getting started</h2><span class="small muted">' + steps.filter(function (s) { return s[0]; }).length + ' of ' + steps.length + ' done</span></div>' +
+      '<ul class="checklist">' + steps.map(function (s) {
+        return '<li class="' + (s[0] ? 'done' : '') + '"><span class="tick">' + (s[0] ? '&#10003;' : '') + '</span><span class="what">' + esc(s[1]) + '</span>' + (s[0] ? '' : '<a class="btn btn-outline btn-sm" href="' + s[2] + '">Go</a>') + '</li>';
+      }).join('') + '</ul></div>';
+
+    var quick = '<div class="quick-actions">' +
+      '<a class="quick" href="refer.html"><strong>Share my code</strong><span>Link and QR code</span></a>' +
+      '<a class="quick" href="leads.html"><strong>Log a lead</strong><span>Someone interested</span></a>' +
+      '<a class="quick" href="training.html"><strong>Training</strong><span>Videos and quizzes</span></a>' +
+      '<a class="quick" href="profile.html#id-card"><strong>My ID card</strong><span>Show to customers</span></a></div>';
+
+    var todayCard = '<div class="card"><div class="card-head"><h2>Other activity today</h2><span class="small muted">Shown in your results; not part of the bonus target</span></div>' +
       '<div class="grid-2">' +
-      '<div>' + UI.bar('Verified sign-ups (counts for pay)', c.registrations, tg.registrations) + UI.bar('Paid bookings (counts for pay)', c.paidBookings, tg.paidBookings) + '</div>' +
-      '<div>' + UI.bar('Leads logged', c.leads, tg.leads) + UI.bar('Customers spoken to', c.engagements, tg.engagements) + '</div>' +
+      '<div>' + UI.bar('Leads logged', c.leads, tg.leads) + '</div>' +
+      '<div>' + UI.bar('Customers spoken to', c.engagements, tg.engagements) + '</div>' +
       '</div>' +
       '<form class="row mt-2" id="activity" novalidate>' +
       '<div class="small muted grow" style="min-width:200px">Record the people you spoke to and the app downloads you helped with today. These show in your results but do not decide your pay.</div>' +
@@ -67,7 +82,13 @@
         return '<tr><td>' + esc(UI.day(r.day)) + '</td><td class="num">' + r.registrations + '</td><td class="num">' + r.paidBookings + '</td><td>' + UI.badge(DAY, r.status) + '</td><td class="num">' + (r.earning ? ngn(r.earning) : '-') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="muted mb-0">Your days show here once they close (just after midnight).</p>';
 
-    box.innerHTML = hero + todayCard + '<div class="grid-2 gap">' + monthCard + weekCard + '</div><div class="card"><div class="card-head"><h2>Recent days</h2></div>' + days + '</div>';
+    var news = '';
+    try {
+      var ann = await AgentApi.request('/agent/announcements?limit=1');
+      var a = ann.data[0];
+      if (a) news = '<div class="card news-banner"><div><div class="small muted">Latest from Hairlux · ' + esc(UI.dateTime(a.publishedAt)) + '</div><strong>' + esc(a.title) + '</strong></div><a class="btn btn-outline btn-sm" href="announcements.html">Read</a></div>';
+    } catch (e) { /* no banner */ }
+    box.innerHTML = news + start + hero + quick + todayCard + '<div class="grid-2 gap">' + monthCard + weekCard + '</div><div class="card"><div class="card-head"><h2>Recent days</h2></div>' + days + '</div>';
 
     $('#activity').addEventListener('submit', function (e) {
       e.preventDefault();

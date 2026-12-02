@@ -44,7 +44,7 @@
       var t = await AgentApi.request('/agent/terms');
       terms = '<div class="card"><div class="card-head"><div><h2>' + (m.status === 'APPROVED' ? 'You are approved. Read the agent terms to start' : 'The agent terms have changed') + '</h2>' +
         '<p class="muted mb-0">Version ' + t.termsVersion + '. Read them to the end, then accept.</p></div></div>' +
-        '<div class="terms" id="terms">' + esc(t.termsText || 'Hairlux has not added the terms text yet. Contact Hairlux before you accept.') + '</div>' +
+        '<div class="terms rich" id="terms">' + (t.termsText ? UI.richText(t.termsText) : esc('Hairlux has not added the terms text yet. Contact Hairlux before you accept.')) + '</div>' +
         '<label class="check mt-3"><input type="checkbox" id="agree"><span>I have read and accept the Hairlux agent terms.</span></label>' +
         '<div class="row end mt-3"><button class="btn btn-gold" id="btn-accept" disabled data-busy="Saving">' + (m.status === 'APPROVED' ? 'Accept and start' : 'Accept') + '</button></div></div>';
     }

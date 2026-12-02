@@ -6,7 +6,7 @@
  *    results, leads and the wallet always go live.
  * Bump VERSION when this file changes.
  */
-const VERSION = 'v1-2026-11-18';
+const VERSION = '2026-11-26';
 const PRECACHE = `hxagent-precache-${VERSION}`;
 const RUNTIME = `hxagent-runtime-${VERSION}`;
 const PRECACHE_URLS = ['offline.html', 'manifest.webmanifest', 'assets/css/agent.css', 'assets/img/pwa/icon-192.png', 'assets/img/logo-side-white.webp'];

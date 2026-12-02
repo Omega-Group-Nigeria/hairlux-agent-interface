@@ -43,6 +43,11 @@
       '<div class="field"><label for="p-ec-phone">Their phone</label><input class="input" id="p-ec-phone" type="tel" value="' + esc(m.emergencyContactPhone || '') + '"></div></div>' +
       '<div class="row end"><button class="btn btn-dark btn-sm" id="p-save" data-busy="Saving">Save details</button></div></form></div>' +
 
+      (m.status === 'ACTIVE' || m.status === 'APPROVED'
+        ? '<div class="card" id="id-card"><div class="card-head"><div><h2>Your agent ID card</h2><p class="small muted mb-0">Show it to customers. Its QR code lets anyone check that you are a current Hairlux agent.' +
+          (m.photoUrl ? '' : ' Add your photo above first, so it is on the card.') + '</p></div></div>' +
+          '<div class="row"><button class="btn btn-gold btn-sm" id="btn-id-card" data-busy="Preparing">Download ID card</button></div></div>'
+        : '') +
       (m.status === 'ACTIVE' && m.referralCode
         ? '<div class="card" id="app-link-card"><div class="card-head"><div><h2>Your app download link</h2><p class="small muted mb-0">Share this so customers download the Hairlux app with your code already attached. ' +
           'Android phones go straight to Google Play and the app fills in your code. iPhones see your code to copy, then go to the App Store.</p></div></div>' +
@@ -61,9 +66,23 @@
       '<div class="row end"><button class="btn btn-gold btn-sm" id="b-save" data-busy="Checking" disabled>' + (m.bank ? 'Change bank account' : 'Save bank account') + '</button></div></form></div>' +
 
       '<div class="card"><div class="card-head"><h2>Agent terms</h2>' + (m.termsAcceptedAt ? '<span class="small muted">Accepted ' + UI.date(m.termsAcceptedAt) + ' (version ' + esc(m.termsVersion) + ')</span>' : '') + '</div>' +
-      '<details><summary class="small" style="cursor:pointer">Read the terms</summary><div class="terms mt-3" id="terms-text">Loading...</div></details></div>';
+      '<details><summary class="small" style="cursor:pointer">Read the terms</summary><div class="terms rich mt-3" id="terms-text">Loading...</div></details></div>';
 
     $('#photo').addEventListener('change', uploadPhoto);
+    var idBtn = $('#btn-id-card');
+    if (idBtn) idBtn.addEventListener('click', function () {
+      // Opened first, so the browser does not block it as a pop-up.
+      var win = window.open('', '_blank');
+      UI.busy(idBtn, async function () {
+        try {
+          var file = await AgentApi.request('/agent/me/id-card.pdf', { blob: true });
+          var url = URL.createObjectURL(file);
+          if (win) win.location = url;
+          else { var a = document.createElement('a'); a.href = url; a.download = 'hairlux-agent-id.pdf'; a.click(); }
+          setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        } catch (ex) { if (win) win.close(); UI.toast(ex.message, 'bad'); }
+      });
+    });
     UI.$all('[data-cancel-change]').forEach(function (b) {
       b.addEventListener('click', async function () {
         b.disabled = true;
@@ -87,7 +106,7 @@
     $('#p-form').addEventListener('submit', saveDetails);
     wireBank();
     $('details').addEventListener('toggle', function () {
-      AgentApi.request('/agent/terms').then(function (t) { $('#terms-text').textContent = t.termsText || 'Hairlux has not added the terms yet.'; }).catch(function (e) { $('#terms-text').textContent = e.message; });
+      AgentApi.request('/agent/terms').then(function (t) { if (t.termsText) $('#terms-text').innerHTML = UI.richText(t.termsText); else $('#terms-text').textContent = 'Hairlux has not added the terms yet.'; }).catch(function (e) { $('#terms-text').textContent = e.message; });
     }, { once: true });
   }
 
